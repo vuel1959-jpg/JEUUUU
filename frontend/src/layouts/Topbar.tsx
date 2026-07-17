@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, LogOut, Search, UserCircle } from 'lucide-react';
+import { Bell, LogOut, Search, UserCircle, Settings } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useGroup } from '../context/GroupContext.js';
 import { useAuth } from '../context/AuthContext.js';
@@ -185,6 +185,15 @@ function UserMenu() {
             className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-surface-800"
           >
             <UserCircle className="h-4 w-4" /> Mes groupes
+          </button>
+          <button
+            onClick={() => {
+              setOpen(false);
+              navigate('/settings');
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-surface-800"
+          >
+            <Settings className="h-4 w-4" /> Mon compte
           </button>
           <button
             onClick={async () => {

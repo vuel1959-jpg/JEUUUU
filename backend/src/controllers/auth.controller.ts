@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import {
+  changePassword,
   getMe,
   loginUser,
   refreshTokens,
@@ -51,4 +52,9 @@ export const logout = asyncHandler(async (_req: Request, res: Response) => {
 export const me = asyncHandler(async (req: Request, res: Response) => {
   const user = await getMe(req.auth!.userId);
   res.json(user);
+});
+
+export const changePasswordHandler = asyncHandler(async (req: Request, res: Response) => {
+  await changePassword(req.auth!.userId, req.body);
+  res.json({ ok: true });
 });

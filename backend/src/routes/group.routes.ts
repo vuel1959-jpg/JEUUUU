@@ -15,6 +15,7 @@ import {
   roleSchema,
   searchQuerySchema,
   updateGroupSchema,
+  updateMemberSchema,
 } from '../validators/schemas.js';
 
 const router = Router();
@@ -72,6 +73,12 @@ router.patch(
   admin$,
   validate({ body: roleSchema }),
   member.setRole,
+);
+router.patch(
+  '/:groupId/admin/members/:membershipId',
+  admin$,
+  validate({ body: updateMemberSchema }),
+  member.update,
 );
 router.delete('/:groupId/admin/members/:membershipId', admin$, member.remove);
 router.get('/:groupId/admin/audit', admin$, misc.auditLogs);

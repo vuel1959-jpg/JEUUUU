@@ -107,3 +107,22 @@ export async function getMe(userId: string) {
   }
   return user;
 }
+
+export async function changePassword(
+  userId: string,
+  input: { currentPassword: string; newPassword: string },
+) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw AppError.notFound('Utilisateur introuvable');
+  }
+  const ok = await verifyPassword(input.currentPassword, user.passwordHash);
+  if (!ok) {
+    throw AppError.unauthorized('Mot de passe actuel incorrect');
+  }
+  const passwordHash = await hashPassword(input.newPassword);
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash },
+  });
+}

@@ -1,6 +1,7 @@
 import type { Role } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
+import { applyStatDelta } from './match.service.js';
 import { createNotification } from './notification.service.js';
 import { recordAudit } from './audit.service.js';
 
@@ -139,6 +140,34 @@ export async function changeRole(
   return updated;
 }
 
+export async function updateMemberPseudo(
+  groupId: string,
+  membershipId: string,
+  actorUserId: string,
+  pseudo: string,
+) {
+  const membership = await prisma.membership.findFirst({
+    where: { id: membershipId, groupId, status: 'ACCEPTED' },
+  });
+  if (!membership) {
+    throw AppError.notFound('Joueur introuvable');
+  }
+  const updated = await prisma.membership.update({
+    where: { id: membership.id },
+    data: { pseudo: pseudo.trim() },
+    select: memberSelect,
+  });
+  await recordAudit({
+    groupId,
+    actorId: actorUserId,
+    action: 'MEMBER_UPDATED',
+    entity: 'Membership',
+    entityId: membership.id,
+    metadata: { pseudo: updated.pseudo },
+  });
+  return withWinRate(updated);
+}
+
 export async function removePlayer(groupId: string, membershipId: string, actorUserId: string) {
   const membership = await prisma.membership.findFirst({
     where: { id: membershipId, groupId },
@@ -154,7 +183,23 @@ export async function removePlayer(groupId: string, membershipId: string, actorU
       throw AppError.badRequest('Impossible de supprimer le dernier administrateur');
     }
   }
-  await prisma.membership.delete({ where: { id: membership.id } });
+
+  await prisma.$transaction(async (tx) => {
+    const matches = await tx.match.findMany({
+      where: {
+        groupId,
+        OR: [{ player1Id: membershipId }, { player2Id: membershipId }],
+      },
+      select: { player1Id: true, player2Id: true, winnerId: true },
+    });
+
+    for (const match of matches) {
+      await applyStatDelta(tx, match, -1);
+    }
+
+    await tx.membership.delete({ where: { id: membership.id } });
+  });
+
   await recordAudit({
     groupId,
     actorId: actorUserId,

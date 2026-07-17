@@ -30,7 +30,7 @@ function resolveWinner(player1Id: string, player2Id: string, score1: number, sco
 }
 
 /// Applique les deltas de statistiques d'un match (sens = +1 création, -1 annulation).
-async function applyStatDelta(
+export async function applyStatDelta(
   tx: Tx,
   match: { player1Id: string; player2Id: string; winnerId: string | null },
   sign: 1 | -1,

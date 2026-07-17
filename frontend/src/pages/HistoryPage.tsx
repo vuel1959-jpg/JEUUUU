@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { History, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { History, ChevronLeft, ChevronRight, Trash2, Pencil } from 'lucide-react';
 import { useGroup } from '../context/GroupContext.js';
 import { matchApi } from '../services/endpoints.js';
 import { extractError } from '../services/api.js';
@@ -9,13 +9,16 @@ import { PageHeader } from '../components/PageHeader.js';
 import { CardSkeleton } from '../components/Skeleton.js';
 import { EmptyState } from '../components/EmptyState.js';
 import { Avatar } from '../components/Avatar.js';
+import { EditMatchModal } from '../components/EditMatchModal.js';
 import { formatDateTime } from '../utils/format.js';
 import { cn } from '../utils/cn.js';
+import type { Match } from '../types/index.js';
 
 export function HistoryPage() {
   const { groupId, isAdmin } = useGroup();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  const [editingMatch, setEditingMatch] = useState<Match | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['matches', groupId, { page }],
@@ -91,17 +94,26 @@ export function HistoryPage() {
                       {formatDateTime(m.playedAt)}
                     </span>
                     {isAdmin && (
-                      <button
-                        onClick={() => {
-                          if (confirm('Supprimer ce match ? Les statistiques seront recalculées.')) {
-                            removeMutation.mutate(m.id);
-                          }
-                        }}
-                        className="btn-ghost !p-1.5 text-red-400 opacity-0 transition-opacity group-hover:opacity-100"
-                        aria-label="Supprimer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <>
+                        <button
+                          onClick={() => setEditingMatch(m)}
+                          className="btn-ghost !p-1.5 text-brand-600 opacity-0 transition-opacity group-hover:opacity-100"
+                          aria-label="Modifier"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm('Supprimer ce match ? Les statistiques seront recalculées.')) {
+                              removeMutation.mutate(m.id);
+                            }
+                          }}
+                          className="btn-ghost !p-1.5 text-red-400 opacity-0 transition-opacity group-hover:opacity-100"
+                          aria-label="Supprimer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -132,6 +144,13 @@ export function HistoryPage() {
           )}
         </>
       )}
+
+      <EditMatchModal
+        open={!!editingMatch}
+        onClose={() => setEditingMatch(null)}
+        groupId={groupId}
+        match={editingMatch}
+      />
     </div>
   );
 }

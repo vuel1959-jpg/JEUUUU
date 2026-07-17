@@ -14,6 +14,7 @@ import { RankingsPage } from './pages/RankingsPage.js';
 import { HeadToHeadPage } from './pages/HeadToHeadPage.js';
 import { NotificationsPage } from './pages/NotificationsPage.js';
 import { AdminPage } from './pages/AdminPage.js';
+import { SettingsPage } from './pages/SettingsPage.js';
 
 export function App() {
   return (
@@ -24,6 +25,7 @@ export function App() {
         <Route path="/create-group" element={<CreateGroupPage />} />
         <Route path="/join-group" element={<JoinGroupPage />} />
         <Route path="/select-group" element={<SelectGroupPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
 
         <Route path="/g/:groupId" element={<AppLayout />}>
           <Route index element={<DashboardPage />} />

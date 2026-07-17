@@ -7,6 +7,7 @@ import {
   listPendingRequests,
   listPlayers,
   removePlayer,
+  updateMemberPseudo,
 } from '../services/member.service.js';
 import { getPlayerStats } from '../services/stats.service.js';
 
@@ -57,4 +58,14 @@ export const setRole = asyncHandler(async (req: Request, res: Response) => {
 export const remove = asyncHandler(async (req: Request, res: Response) => {
   await removePlayer(req.params.groupId, req.params.membershipId, req.auth!.userId);
   res.status(204).send();
+});
+
+export const update = asyncHandler(async (req: Request, res: Response) => {
+  const result = await updateMemberPseudo(
+    req.params.groupId,
+    req.params.membershipId,
+    req.auth!.userId,
+    req.body.pseudo,
+  );
+  res.json(result);
 });

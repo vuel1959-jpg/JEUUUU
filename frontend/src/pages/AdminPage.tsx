@@ -12,6 +12,7 @@ import {
   ShieldOff,
   UserCheck,
   ScrollText,
+  Pencil,
 } from 'lucide-react';
 import { useGroup } from '../context/GroupContext.js';
 import { useAuth } from '../context/AuthContext.js';
@@ -20,6 +21,7 @@ import { extractError } from '../services/api.js';
 import { PageHeader } from '../components/PageHeader.js';
 import { EmptyState } from '../components/EmptyState.js';
 import { Avatar } from '../components/Avatar.js';
+import { Modal } from '../components/Modal.js';
 import { formatDateTime } from '../utils/format.js';
 import type { Role } from '../types/index.js';
 
@@ -28,6 +30,8 @@ export function AdminPage() {
   const { refreshUser } = useAuth();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
+  const [editingMember, setEditingMember] = useState<{ id: string; pseudo: string } | null>(null);
+  const [editPseudo, setEditPseudo] = useState('');
 
   const { data: group } = useQuery({
     queryKey: ['group', groupId],
@@ -50,6 +54,9 @@ export function AdminPage() {
     queryClient.invalidateQueries({ queryKey: ['requests', groupId] });
     queryClient.invalidateQueries({ queryKey: ['players', groupId] });
     queryClient.invalidateQueries({ queryKey: ['audit', groupId] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard', groupId] });
+    queryClient.invalidateQueries({ queryKey: ['rankings', groupId] });
+    queryClient.invalidateQueries({ queryKey: ['matches', groupId] });
   };
 
   const acceptM = useMutation({
@@ -80,7 +87,17 @@ export function AdminPage() {
   const removeM = useMutation({
     mutationFn: (id: string) => adminApi.removeMember(groupId, id),
     onSuccess: () => {
-      toast.success('Joueur supprimé');
+      toast.success('Joueur supprimé — ses matchs et victoires associées ont été retirés');
+      invalidate();
+    },
+    onError: (e) => toast.error(extractError(e)),
+  });
+  const updateMemberM = useMutation({
+    mutationFn: ({ id, pseudo }: { id: string; pseudo: string }) =>
+      adminApi.updateMember(groupId, id, { pseudo }),
+    onSuccess: () => {
+      toast.success('Pseudo mis à jour');
+      setEditingMember(null);
       invalidate();
     },
     onError: (e) => toast.error(extractError(e)),
@@ -209,7 +226,23 @@ export function AdminPage() {
               )}
               <button
                 onClick={() => {
-                  if (confirm(`Supprimer ${p.pseudo} du groupe ?`)) removeM.mutate(p.id);
+                  setEditingMember({ id: p.id, pseudo: p.pseudo });
+                  setEditPseudo(p.pseudo);
+                }}
+                className="btn-ghost !p-1.5 text-brand-600"
+                aria-label="Modifier le pseudo"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => {
+                  if (
+                    confirm(
+                      `Supprimer ${p.pseudo} du groupe ? Tous ses matchs seront supprimés et les victoires/défaites de ses adversaires seront recalculées.`,
+                    )
+                  ) {
+                    removeM.mutate(p.id);
+                  }
                 }}
                 className="btn-ghost !p-1.5 text-red-400"
                 aria-label="Supprimer"
@@ -263,6 +296,42 @@ export function AdminPage() {
           </div>
         )}
       </div>
+
+      <Modal
+        open={!!editingMember}
+        onClose={() => setEditingMember(null)}
+        title="Modifier le pseudo"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!editPseudo.trim() || !editingMember) return;
+            updateMemberM.mutate({ id: editingMember.id, pseudo: editPseudo.trim() });
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="label">Pseudo dans le groupe</label>
+            <input
+              value={editPseudo}
+              onChange={(e) => setEditPseudo(e.target.value)}
+              className="input"
+              minLength={2}
+              maxLength={30}
+              required
+              autoFocus
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setEditingMember(null)} className="btn-secondary">
+              Annuler
+            </button>
+            <button type="submit" disabled={updateMemberM.isPending} className="btn-primary">
+              Enregistrer
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

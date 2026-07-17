@@ -53,6 +53,15 @@ export const roleSchema = z.object({
   role: z.enum(['ADMIN', 'PLAYER']),
 });
 
+export const updateMemberSchema = z.object({
+  pseudo: z.string().min(2, 'Trop court').max(30, 'Trop long'),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Mot de passe actuel requis'),
+  newPassword: password,
+});
+
 export const periodQuerySchema = z.object({
   period: z.enum(['all', 'week', 'month', 'year']).default('all'),
 });

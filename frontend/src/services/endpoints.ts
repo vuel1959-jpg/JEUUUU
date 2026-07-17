@@ -30,6 +30,8 @@ export const authApi = {
   refresh: () => api.post<AuthResponse>('/auth/refresh').then((r) => r.data),
   logout: () => api.post('/auth/logout').then((r) => r.data),
   me: () => api.get<User>('/auth/me').then((r) => r.data),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    api.post('/auth/change-password', body).then((r) => r.data),
 };
 
 // --- Groupes ---
@@ -135,6 +137,10 @@ export const adminApi = {
       .then((r) => r.data),
   removeMember: (groupId: string, membershipId: string) =>
     api.delete(`/groups/${groupId}/admin/members/${membershipId}`).then((r) => r.data),
+  updateMember: (groupId: string, membershipId: string, body: { pseudo: string }) =>
+    api
+      .patch<Player>(`/groups/${groupId}/admin/members/${membershipId}`, body)
+      .then((r) => r.data),
   audit: (groupId: string) =>
     api.get<AuditLog[]>(`/groups/${groupId}/admin/audit`).then((r) => r.data),
 };
